@@ -1,0 +1,8 @@
+{
+  "appId": "com.tapdodge.game",
+  "appName": "Tap Dodge",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  }
+}

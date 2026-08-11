@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tap Dodge" />
+  <meta name="theme-color" content="#1a1a2e" />
+  <title>Tap Dodge</title>
+  <style>
+    /* Critical fallback if style.css fails to load on deploy */
+    html, body { margin: 0; background: #0f0f1a; color: #fff; }
+    .hidden { display: none !important; }
+  </style>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <button id="mute-btn" aria-label="Toggle sound">🔊</button>
+    <button id="pause-btn" class="hidden" aria-label="Pause">⏸</button>
+    <div id="toast"></div>
+    <div id="countdown" class="hidden">3</div>
+    <canvas id="game"></canvas>
+
+    <div id="tutorial" class="hidden">
+      <h2>How to Play</h2>
+      <ul>
+        <li>Tap to <strong>jump</strong> · swipe down to <strong>duck</strong></li>
+        <li>Duck through <strong>gaps</strong> — stay low!</li>
+        <li>Grab <strong>coins</strong> and spend them in the <strong>shop</strong></li>
+        <li>Build <strong>10-streaks</strong> for Fever Mode</li>
+        <li>Beat the <strong>daily challenge</strong> and missions</li>
+      </ul>
+      <button id="tutorial-btn">Let's Go!</button>
+    </div>
+
+    <div id="overlay" class="hidden">
+      <h1>Tap Dodge</h1>
+      <p id="menu-wallet" class="menu-wallet">🪙 <strong id="wallet-balance">0</strong></p>
+      <p id="menu-title" class="menu-title hidden"></p>
+      <div id="menu-scroll">
+        <div id="mode-picker" class="mode-picker"></div>
+
+        <div id="daily-card" class="menu-card">
+          <h3>📅 Daily Challenge</h3>
+          <p>Score <strong id="daily-target">0</strong> today</p>
+          <p class="sub">Best today: <span id="daily-best">0</span></p>
+          <p id="daily-done" class="daily-done hidden">✓ Complete! +30 bonus</p>
+        </div>
+
+        <div id="weekly-card" class="menu-card">
+          <h3>📆 Weekly Challenge</h3>
+          <p>Score <strong id="weekly-target">0</strong> this week</p>
+          <p class="sub">Your best: <span id="weekly-challenge-best">0</span></p>
+          <button id="weekly-run-btn" class="secondary compact" type="button">Play Weekly Run</button>
+          <ol id="weekly-board-list" class="weekly-board"></ol>
+        </div>
+
+        <div id="prestige-card" class="menu-card hidden">
+          <h3>♻️ Prestige</h3>
+          <p>Reset upgrades for <strong>+1% coins forever</strong> (per level)</p>
+          <p class="sub">Prestige level: <span id="prestige-level">0</span></p>
+          <button id="prestige-btn" class="secondary compact" type="button">Rebirth</button>
+        </div>
+
+        <div id="synergy-card" class="menu-card">
+          <h3>⚗️ Upgrade Synergies</h3>
+          <ul id="synergy-list" class="synergy-list"></ul>
+        </div>
+
+        <div id="missions-card" class="menu-card">
+          <h3>🎯 Daily Missions</h3>
+          <ul id="missions-list"></ul>
+        </div>
+
+        <p class="menu-hint">Tap to jump · swipe down to duck</p>
+        <div id="skin-picker"></div>
+
+        <div id="leaderboard">
+          <h3>Top Scores</h3>
+          <ol id="leaderboard-list"></ol>
+          <p class="sub">Weekly best: <strong id="weekly-best">0</strong></p>
+        </div>
+      </div>
+
+      <div id="menu-actions">
+        <div class="menu-actions-row">
+          <button id="shop-btn" class="secondary compact">🛒 Shop</button>
+          <button id="stats-btn" class="secondary compact">📊 Stats</button>
+        </div>
+        <button id="achievements-btn" class="secondary compact">🏆 Achievements</button>
+        <button id="settings-btn" class="secondary compact">⚙️ Settings</button>
+        <button id="start-btn">Tap to Start</button>
+      </div>
+    </div>
+
+    <div id="stats-screen" class="subscreen hidden">
+      <h2>Stats</h2>
+      <div id="stats-grid" class="stats-grid"></div>
+      <button id="stats-back-btn">Back</button>
+    </div>
+
+    <div id="shop-screen" class="subscreen hidden">
+      <h2>🛒 Shop</h2>
+      <p id="shop-wallet" class="shop-wallet">Balance: 🪙 <strong id="shop-wallet-amt">0</strong></p>
+      <p id="shop-catalog-label" class="shop-catalog-label"></p>
+      <div id="shop-tabs" class="shop-tabs"></div>
+      <div id="shop-scroll" class="shop-scroll"></div>
+      <button id="shop-load-more" class="secondary compact shop-load-more" type="button">Load more items ↓</button>
+      <button id="shop-back-btn">Back</button>
+    </div>
+
+    <div id="settings-screen" class="subscreen hidden">
+      <h2>Settings</h2>
+      <label class="setting-row"><input type="checkbox" id="setting-shake" checked /> Screen shake</label>
+      <label class="setting-row"><input type="checkbox" id="setting-particles" checked /> Particle effects</label>
+      <label class="setting-row"><input type="checkbox" id="setting-colorblind" /> Colorblind obstacle palette</label>
+      <label class="setting-row"><input type="checkbox" id="setting-reduced-motion" /> Reduced motion</label>
+      <label class="setting-row"><input type="checkbox" id="setting-notifications" /> Daily reminders</label>
+      <label class="setting-row">Initials <input type="text" id="setting-initials" maxlength="3" class="initials-input" /></label>
+      <button id="tutorial-replay-btn" class="secondary compact" type="button">📖 How to Play</button>
+      <button id="settings-back-btn">Back</button>
+    </div>
+
+    <div id="install-banner" class="install-banner hidden">
+      <span>Install Tap Dodge for the best experience</span>
+      <button id="install-btn" class="secondary compact" type="button">Install</button>
+      <button id="install-dismiss" class="secondary compact" type="button">✕</button>
+    </div>
+
+    <div id="achievements-screen" class="subscreen hidden">
+      <h2>Achievements</h2>
+      <p id="achievements-progress">0 / 8 unlocked</p>
+      <div id="achievement-filters"></div>
+      <div id="achievements-scroll">
+        <h3 class="achievements-section-title">Up Next</h3>
+        <ul id="achievements-active"></ul>
+        <button id="completed-toggle" class="completed-toggle" type="button">
+          Completed <span id="completed-count">(0)</span> <span id="completed-arrow">▾</span>
+        </button>
+        <ul id="achievements-completed" class="hidden"></ul>
+      </div>
+      <button id="achievements-back-btn">Back</button>
+    </div>
+
+    <div id="pause-screen" class="hidden">
+      <h2>Paused</h2>
+      <p>Take a breather</p>
+      <button id="resume-btn">Resume</button>
+    </div>
+
+    <div id="game-over" class="hidden">
+      <div id="game-over-banners">
+        <p id="new-record" class="hidden">🎉 New Record!</p>
+        <p id="daily-bonus" class="hidden">📅 Daily bonus: +<span id="daily-bonus-amt">0</span></p>
+        <p id="weekly-record" class="hidden">📆 New weekly best!</p>
+        <p id="wallet-earned" class="hidden">🪙 +<span id="wallet-earned-amt">0</span> banked to wallet</p>
+      </div>
+      <h2>Game Over</h2>
+      <p>Score: <span id="final-score">0</span></p>
+      <p>Best: <span id="best-score">0</span></p>
+      <div id="run-stats">
+        <span>🎯 <strong id="stat-cleared">0</strong> cleared</span>
+        <span>🪙 <strong id="stat-coins">0</strong> coins</span>
+        <span>🔥 <strong id="stat-streak">0</strong> best streak</span>
+        <span>⚡ <strong id="stat-nearmiss">0</strong> close calls</span>
+        <span>👹 <strong id="stat-bosses">0</strong> bosses</span>
+        <span>🔥 <strong id="stat-fever">0</strong> fevers</span>
+      </div>
+      <div id="achievement-popup" class="hidden"></div>
+      <button id="restart-btn">Play Again</button>
+      <button id="home-btn" class="secondary compact">🏠 Home</button>
+      <button id="gameover-shop-btn" class="secondary compact">🛒 Shop</button>
+      <button id="gameover-achievements-btn" class="secondary compact">🏆 Achievements</button>
+      <button id="share-btn" class="secondary">Share Score</button>
+    </div>
+    <canvas id="share-canvas" class="hidden" width="600" height="400"></canvas>
+  </div>
+  <script src="/achievements-data.js"></script>
+  <script src="/meta.js"></script>
+  <script src="/shop.js"></script>
+  <script src="/extras.js"></script>
+  <script src="/biomes.js"></script>
+  <script src="/audio-music.js"></script>
+  <script src="/game.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
